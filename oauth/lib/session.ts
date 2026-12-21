@@ -14,8 +14,22 @@ export interface User {
 export interface SessionData {
   user?: User;
   accessToken?: string;
+}
+
+export interface OAuthFlowData {
+  state?: string;
   codeVerifier?: string;
 }
+
+export const oauthFlowOptions: SessionOptions = {
+  password: `${process.env.SECRET_COOKIE_PASSWORD}`,
+  cookieName: "dub-oauth-flow",
+  ttl: 600,
+  cookieOptions: {
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  },
+};
 
 export const sessionOptions: SessionOptions = {
   password: `${process.env.SECRET_COOKIE_PASSWORD}`,
