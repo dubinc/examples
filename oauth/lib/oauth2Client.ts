@@ -5,4 +5,5 @@ export const oauth2Client = new OAuth2Client({
   clientSecret: `${process.env.DUB_CLIENT_SECRET}`,
   authorizationEndpoint: "https://app.dub.co/oauth/authorize",
   tokenEndpoint: "https://api.dub.co/oauth/token",
+  authenticationMethod: "client_secret_post",
 });
