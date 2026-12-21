@@ -10,7 +10,6 @@ import {
 } from "@/lib/session";
 import { oauth2Client } from "@/lib/oauth2Client";
 import { NextRequest, NextResponse } from "next/server";
-import { OAuth2Error } from "@badgateway/oauth2-client";
 
 export async function GET(req: NextRequest) {
   try {
@@ -27,11 +26,32 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const { searchParams } = new URL(req.url);
+
+    // The user denied consent, or the authorization server returned an error
+    const oauthError = searchParams.get("error");
+    if (oauthError) {
+      throw new Error(searchParams.get("error_description") || oauthError);
+    }
+
+    const code = searchParams.get("code");
+    if (!code) {
+      throw new Error(
+        "Authorization code not found. Please start the login process again."
+      );
+    }
+
+    if (searchParams.get("state") !== state) {
+      throw new Error(
+        "Invalid login state. Please start the login process again."
+      );
+    }
+
     // Exchange the code for an access token
     const { accessToken, refreshToken, expiresAt } =
-      await oauth2Client.authorizationCode.getTokenFromCodeRedirect(req.url, {
+      await oauth2Client.authorizationCode.getToken({
+        code,
         redirectUri: `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/callback`,
-        state,
         codeVerifier,
       });
 
@@ -60,12 +80,8 @@ export async function GET(req: NextRequest) {
     session.accessToken = accessToken;
     await session.save();
   } catch (error: any) {
-    let message = error.message || "An error occurred";
-
-    if (error instanceof OAuth2Error) {
-      // @ts-ignore
-      message = error.oauth2Code.message;
-    }
+    // OAuth2Error from the token endpoint carries error_description in .message
+    const message = error.message || "An error occurred";
 
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
